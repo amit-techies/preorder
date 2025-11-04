@@ -1,0 +1,342 @@
+{% comment %}
+  Back in Stock Button Block
+  Displays a notification signup form when products are out of stock
+{% endcomment %}
+
+{%- liquid
+  assign product_id = product.id | default: block.settings.product_id
+  assign variant_id = product.selected_or_first_available_variant.id | default: block.settings.variant_id
+  assign enable_back_in_stock = block.settings.enable_back_in_stock | default: settings.enable_back_in_stock
+  assign button_text = block.settings.button_text | default: settings.button_text | default: "Notify When Available"
+  assign button_color = block.settings.button_color | default: settings.button_color | default: "#28a745"
+  assign show_waitlist_count = block.settings.show_waitlist_count | default: settings.show_waitlist_count
+  assign waitlist_count_text = block.settings.waitlist_count_text | default: settings.waitlist_count_text | default: "people waiting"
+  assign collect_phone_numbers = block.settings.collect_phone_numbers | default: settings.collect_phone_numbers
+  
+  # Check if back in stock is enabled for this product
+  assign back_in_stock_enabled = false
+  assign waitlist_count = 0
+  assign custom_message = null
+  assign max_waitlist_size = 1000
+  
+  # This would typically fetch from your app's API
+  # For now, we'll use product metafields or tags
+  if product.tags contains 'back-in-stock' or product.metafields.back_in_stock.enabled
+    assign back_in_stock_enabled = true
+    assign waitlist_count = product.metafields.back_in_stock.waitlist_count | default: 0
+    assign custom_message = product.metafields.back_in_stock.message
+    assign max_waitlist_size = product.metafields.back_in_stock.max_waitlist_size | default: 1000
+  endif
+  
+  # Check inventory levels
+  assign variant = product.selected_or_first_available_variant
+  assign inventory_available = variant.inventory_quantity | default: 0
+  
+  # Show back in stock form if enabled and out of stock
+  assign show_back_in_stock = false
+  if enable_back_in_stock and back_in_stock_enabled and inventory_available <= 0
+    assign show_back_in_stock = true
+  endif
+-%}
+
+{% if show_back_in_stock %}
+  <div class="back-in-stock-container" data-product-id="{{ product_id }}" data-variant-id="{{ variant_id }}">
+    {% if custom_message and custom_message != blank %}
+      <div class="back-in-stock-message">
+        <p>{{ custom_message }}</p>
+      </div>
+    {% endif %}
+    
+    {% if show_waitlist_count and waitlist_count > 0 %}
+      <div class="back-in-stock-count">
+        <p>
+          <strong>{{ waitlist_count }}</strong> {{ waitlist_count_text }}
+        </p>
+      </div>
+    {% endif %}
+    
+    <div class="back-in-stock-form">
+      <form class="back-in-stock-form-element" data-back-in-stock-form>
+        <input type="hidden" name="product_id" value="{{ product_id }}">
+        <input type="hidden" name="variant_id" value="{{ variant_id }}">
+        
+        <div class="back-in-stock-fields">
+          <div class="back-in-stock-field">
+            <label for="back-in-stock-email-{{ variant_id }}">Email Address *</label>
+            <input 
+              type="email" 
+              id="back-in-stock-email-{{ variant_id }}"
+              name="customer_email" 
+              required
+              placeholder="Enter your email address"
+              class="back-in-stock-input"
+            >
+          </div>
+          
+          <div class="back-in-stock-field">
+            <label for="back-in-stock-name-{{ variant_id }}">Name (optional)</label>
+            <input 
+              type="text" 
+              id="back-in-stock-name-{{ variant_id }}"
+              name="customer_name" 
+              placeholder="Enter your name"
+              class="back-in-stock-input"
+            >
+          </div>
+          
+          {% if collect_phone_numbers %}
+            <div class="back-in-stock-field">
+              <label for="back-in-stock-phone-{{ variant_id }}">Phone (optional)</label>
+              <input 
+                type="tel" 
+                id="back-in-stock-phone-{{ variant_id }}"
+                name="customer_phone" 
+                placeholder="Enter your phone number"
+                class="back-in-stock-input"
+              >
+            </div>
+          {% endif %}
+        </div>
+        
+        <button 
+          type="submit" 
+          class="back-in-stock-button btn"
+          style="background-color: {{ button_color }}; color: white; border: none; padding: 12px 24px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 15px; width: 100%;"
+          data-back-in-stock-button
+        >
+          {{ button_text }}
+        </button>
+      </form>
+    </div>
+    
+    <div class="back-in-stock-status" data-back-in-stock-status style="margin-top: 15px; display: none;">
+      <p class="back-in-stock-success" style="color: #28a745; display: none;">
+        ✓ You're on the list! We'll notify you when this item is back in stock.
+      </p>
+      <p class="back-in-stock-error" style="color: #dc3545; display: none;">
+        ✗ Unable to add you to the waitlist. Please try again.
+      </p>
+    </div>
+    
+    <div class="back-in-stock-privacy" style="margin-top: 10px;">
+      <p style="font-size: 12px; color: #666; margin: 0;">
+        We'll only use your email to notify you about this product. 
+        <a href="/pages/privacy-policy" style="color: {{ button_color }};">Privacy Policy</a>
+      </p>
+    </div>
+  </div>
+
+  <style>
+    .back-in-stock-container {
+      margin: 20px 0;
+      padding: 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      background-color: #f8f9fa;
+    }
+    
+    .back-in-stock-message {
+      margin-bottom: 15px;
+    }
+    
+    .back-in-stock-message p {
+      margin: 0;
+      font-style: italic;
+      color: #666;
+    }
+    
+    .back-in-stock-count {
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    
+    .back-in-stock-count p {
+      margin: 0;
+      font-size: 14px;
+      color: #28a745;
+    }
+    
+    .back-in-stock-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    .back-in-stock-field {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .back-in-stock-field label {
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    
+    .back-in-stock-input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    
+    .back-in-stock-input:focus {
+      outline: none;
+      border-color: {{ button_color }};
+      box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+    }
+    
+    .back-in-stock-button:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      transition: all 0.2s ease;
+    }
+    
+    .back-in-stock-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    @media (max-width: 768px) {
+      .back-in-stock-container {
+        margin: 15px 0;
+        padding: 15px;
+      }
+      
+      .back-in-stock-fields {
+        gap: 12px;
+      }
+    }
+  </style>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const backInStockForms = document.querySelectorAll('[data-back-in-stock-form]');
+      
+      backInStockForms.forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          
+          const button = form.querySelector('[data-back-in-stock-button]');
+          const statusDiv = form.parentElement.parentElement.querySelector('[data-back-in-stock-status]');
+          const successMsg = statusDiv.querySelector('.back-in-stock-success');
+          const errorMsg = statusDiv.querySelector('.back-in-stock-error');
+          
+          // Validate email
+          const emailInput = form.querySelector('input[name="customer_email"]');
+          if (!emailInput.value || !emailInput.checkValidity()) {
+            statusDiv.style.display = 'block';
+            errorMsg.textContent = 'Please enter a valid email address.';
+            errorMsg.style.display = 'block';
+            successMsg.style.display = 'none';
+            return;
+          }
+          
+          // Disable button and show loading
+          button.disabled = true;
+          button.textContent = 'Adding to waitlist...';
+          
+          // Hide previous messages
+          successMsg.style.display = 'none';
+          errorMsg.style.display = 'none';
+          statusDiv.style.display = 'none';
+          
+          // Get form data
+          const formData = new FormData(form);
+          const data = {
+            product_id: formData.get('product_id'),
+            variant_id: formData.get('variant_id'),
+            customer_email: formData.get('customer_email'),
+            customer_name: formData.get('customer_name'),
+            customer_phone: formData.get('customer_phone'),
+            shop: Shopify.shop
+          };
+          
+          // Send back in stock request to your app
+          fetch('/apps/preorder-master/api/back-in-stock', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+          })
+          .then(response => response.json())
+          .then(result => {
+            statusDiv.style.display = 'block';
+            
+            if (result.success) {
+              successMsg.style.display = 'block';
+              form.style.display = 'none'; // Hide form after successful signup
+              
+              // Update waitlist count if shown
+              const countDiv = form.parentElement.parentElement.querySelector('.back-in-stock-count');
+              if (countDiv && result.waitlist_count) {
+                countDiv.querySelector('p').innerHTML = `<strong>${result.waitlist_count}</strong> {{ waitlist_count_text }}`;
+              }
+            } else {
+              errorMsg.textContent = result.message || 'Unable to add you to the waitlist. Please try again.';
+              errorMsg.style.display = 'block';
+            }
+          })
+          .catch(error => {
+            console.error('Back in stock error:', error);
+            statusDiv.style.display = 'block';
+            errorMsg.textContent = 'Something went wrong. Please try again.';
+            errorMsg.style.display = 'block';
+          })
+          .finally(() => {
+            // Re-enable button
+            button.disabled = false;
+            button.textContent = '{{ button_text }}';
+          });
+        });
+      });
+    });
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Back in Stock Button",
+  "target": "section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_back_in_stock",
+      "label": "Enable Back in Stock Notifications",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button Text",
+      "default": "Notify When Available"
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "Button Color",
+      "default": "#28a745"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_waitlist_count",
+      "label": "Show Waitlist Count",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "waitlist_count_text",
+      "label": "Waitlist Count Text",
+      "default": "people waiting"
+    },
+    {
+      "type": "checkbox",
+      "id": "collect_phone_numbers",
+      "label": "Collect Phone Numbers",
+      "default": false
+    }
+  ]
+}
+{% endschema %}

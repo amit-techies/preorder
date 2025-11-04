@@ -1,0 +1,250 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id          String    @id
+  shop        String
+  state       String
+  isOnline    Boolean   @default(false)
+  scope       String?
+  expires     DateTime?
+  accessToken String
+  userId      BigInt?
+  firstName   String?
+  lastName    String?
+  email       String?
+  accountOwner Boolean  @default(false)
+  locale      String?
+  collaborator Boolean? @default(false)
+  emailVerified Boolean? @default(false)
+}
+
+model PreorderSettings {
+  id                    String   @id @default(cuid())
+  shop                  String   @unique
+  enabled               Boolean  @default(true)
+  buttonText            String   @default("Pre-order Now")
+  buttonColor           String   @default("#007cba")
+  buttonTextColor       String   @default("#ffffff")
+  showEstimatedDate     Boolean  @default(true)
+  estimatedDateText     String   @default("Estimated delivery:")
+  allowPartialPayment   Boolean  @default(false)
+  partialPaymentPercent Int      @default(50)
+  emailNotifications    Boolean  @default(true)
+  inventoryThreshold    Int      @default(0)
+  maxPreorderQuantity   Int      @default(100)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model PreorderProduct {
+  id                  String   @id @default(cuid())
+  shop                String
+  productId           String
+  variantId           String?
+  enabled             Boolean  @default(true)
+  estimatedDate       DateTime?
+  maxQuantity         Int      @default(100)
+  currentPreorders    Int      @default(0)
+  partialPaymentOnly  Boolean  @default(false)
+  customButtonText    String?
+  customMessage       String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  preorders PreorderOrder[]
+  
+  @@unique([shop, productId, variantId])
+}
+
+model PreorderOrder {
+  id                String         @id @default(cuid())
+  shop              String
+  orderId           String
+  customerId        String?
+  productId         String
+  variantId         String?
+  quantity          Int
+  totalAmount       Decimal
+  paidAmount        Decimal        @default(0)
+  status            PreorderStatus @default(PENDING)
+  estimatedDate     DateTime?
+  customerEmail     String?
+  customerName      String?
+  paymentMethod     String?
+  notes             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  fulfilledAt       DateTime?
+  
+  product PreorderProduct @relation(fields: [shop, productId, variantId], references: [shop, productId, variantId])
+  
+  @@unique([shop, orderId])
+}
+
+model PreorderNotification {
+  id          String             @id @default(cuid())
+  shop        String
+  type        NotificationType
+  recipientId String
+  email       String
+  subject     String
+  message     String
+  status      NotificationStatus @default(PENDING)
+  sentAt      DateTime?
+  createdAt   DateTime           @default(now())
+  
+  @@index([shop, status])
+}
+
+model PreorderAnalytics {
+  id                String   @id @default(cuid())
+  shop              String
+  date              DateTime
+  totalPreorders    Int      @default(0)
+  totalRevenue      Decimal  @default(0)
+  conversionRate    Decimal  @default(0)
+  averageOrderValue Decimal  @default(0)
+  topProducts       String?  // JSON string of top preorder products
+  createdAt         DateTime @default(now())
+  
+  @@unique([shop, date])
+}
+
+model BackInStockSettings {
+  id                    String   @id @default(cuid())
+  shop                  String   @unique
+  enabled               Boolean  @default(true)
+  buttonText            String   @default("Notify When Available")
+  buttonColor           String   @default("#28a745")
+  buttonTextColor       String   @default("#ffffff")
+  showWaitlistCount     Boolean  @default(true)
+  waitlistCountText     String   @default("people waiting")
+  emailTemplate         String?  // Custom email template
+  autoNotifyEnabled     Boolean  @default(true)
+  notificationDelay     Int      @default(0) // Minutes to delay notification
+  maxWaitlistSize       Int      @default(1000)
+  collectPhoneNumbers   Boolean  @default(false)
+  smsNotifications      Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model BackInStockProduct {
+  id                  String   @id @default(cuid())
+  shop                String
+  productId           String
+  variantId           String?
+  enabled             Boolean  @default(true)
+  currentWaitlist     Int      @default(0)
+  maxWaitlistSize     Int      @default(1000)
+  notifyThreshold     Int      @default(1) // Minimum stock to trigger notifications
+  customButtonText    String?
+  customMessage       String?
+  lastNotifiedAt      DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  waitlistEntries BackInStockWaitlist[]
+  
+  @@unique([shop, productId, variantId])
+}
+
+model BackInStockWaitlist {
+  id                String                @id @default(cuid())
+  shop              String
+  productId         String
+  variantId         String?
+  customerEmail     String
+  customerName      String?
+  customerPhone     String?
+  customerId        String?
+  status            WaitlistStatus        @default(ACTIVE)
+  notificationSent  Boolean               @default(false)
+  notifiedAt        DateTime?
+  joinedAt          DateTime              @default(now())
+  expiresAt         DateTime?
+  source            String?               // Where they signed up (product page, popup, etc.)
+  
+  product BackInStockProduct @relation(fields: [shop, productId, variantId], references: [shop, productId, variantId])
+  
+  @@unique([shop, productId, variantId, customerEmail])
+  @@index([shop, status])
+}
+
+model BackInStockNotification {
+  id          String             @id @default(cuid())
+  shop        String
+  productId   String
+  variantId   String?
+  batchId     String             // Group notifications sent together
+  recipientId String
+  email       String
+  phone       String?
+  subject     String
+  message     String
+  status      NotificationStatus @default(PENDING)
+  sentAt      DateTime?
+  openedAt    DateTime?
+  clickedAt   DateTime?
+  createdAt   DateTime           @default(now())
+  
+  @@index([shop, status])
+  @@index([batchId])
+}
+
+model BackInStockAnalytics {
+  id                    String   @id @default(cuid())
+  shop                  String
+  date                  DateTime
+  totalSignups          Int      @default(0)
+  totalNotifications    Int      @default(0)
+  conversionRate        Decimal  @default(0) // Notifications to purchases
+  averageWaitTime       Int      @default(0) // Hours
+  topWaitlistProducts   String?  // JSON string
+  createdAt             DateTime @default(now())
+  
+  @@unique([shop, date])
+}
+
+enum PreorderStatus {
+  PENDING
+  CONFIRMED
+  PARTIALLY_PAID
+  FULLY_PAID
+  FULFILLED
+  CANCELLED
+  REFUNDED
+}
+
+enum NotificationType {
+  PREORDER_CONFIRMATION
+  PAYMENT_REMINDER
+  STOCK_ARRIVAL
+  FULFILLMENT_READY
+  DELIVERY_UPDATE
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum WaitlistStatus {
+  ACTIVE
+  NOTIFIED
+  CONVERTED
+  EXPIRED
+  UNSUBSCRIBED
+}

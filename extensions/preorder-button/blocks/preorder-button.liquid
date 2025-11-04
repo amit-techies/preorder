@@ -1,0 +1,278 @@
+{% comment %}
+  Preorder Button Block
+  Displays a preorder button when products are out of stock or below threshold
+{% endcomment %}
+
+{%- liquid
+  assign product_id = product.id | default: block.settings.product_id
+  assign variant_id = product.selected_or_first_available_variant.id | default: block.settings.variant_id
+  assign enable_preorder = block.settings.enable_preorder | default: settings.enable_preorder
+  assign button_text = block.settings.button_text | default: settings.button_text | default: "Pre-order Now"
+  assign button_color = block.settings.button_color | default: settings.button_color | default: "#007cba"
+  assign show_estimated_date = block.settings.show_estimated_date | default: settings.show_estimated_date
+  assign estimated_date_text = block.settings.estimated_date_text | default: settings.estimated_date_text | default: "Estimated delivery:"
+  
+  # Check if preorder is enabled for this product
+  assign preorder_enabled = false
+  assign estimated_date = null
+  assign max_quantity = 100
+  assign custom_message = null
+  
+  # This would typically fetch from your app's API
+  # For now, we'll use product metafields or tags
+  if product.tags contains 'preorder' or product.metafields.preorder.enabled
+    assign preorder_enabled = true
+    assign estimated_date = product.metafields.preorder.estimated_date
+    assign max_quantity = product.metafields.preorder.max_quantity | default: 100
+    assign custom_message = product.metafields.preorder.message
+  endif
+  
+  # Check inventory levels
+  assign variant = product.selected_or_first_available_variant
+  assign inventory_available = variant.inventory_quantity | default: 0
+  assign inventory_threshold = settings.inventory_threshold | default: 0
+  
+  # Show preorder if enabled and (out of stock or below threshold)
+  assign show_preorder = false
+  if enable_preorder and preorder_enabled
+    if inventory_available <= inventory_threshold or variant.inventory_policy == 'continue'
+      assign show_preorder = true
+    endif
+  endif
+-%}
+
+{% if show_preorder %}
+  <div class="preorder-container" data-product-id="{{ product_id }}" data-variant-id="{{ variant_id }}">
+    {% if custom_message and custom_message != blank %}
+      <div class="preorder-message">
+        <p>{{ custom_message }}</p>
+      </div>
+    {% endif %}
+    
+    {% if show_estimated_date and estimated_date and estimated_date != blank %}
+      <div class="preorder-estimated-date">
+        <p>
+          <strong>{{ estimated_date_text }}</strong>
+          <span class="estimated-date">{{ estimated_date | date: "%B %d, %Y" }}</span>
+        </p>
+      </div>
+    {% endif %}
+    
+    <div class="preorder-form">
+      <form class="preorder-form-element" data-preorder-form>
+        <input type="hidden" name="product_id" value="{{ product_id }}">
+        <input type="hidden" name="variant_id" value="{{ variant_id }}">
+        
+        <div class="preorder-quantity">
+          <label for="preorder-quantity-{{ variant_id }}">Quantity:</label>
+          <input 
+            type="number" 
+            id="preorder-quantity-{{ variant_id }}"
+            name="quantity" 
+            value="1" 
+            min="1" 
+            max="{{ max_quantity }}"
+            class="preorder-quantity-input"
+          >
+        </div>
+        
+        <button 
+          type="submit" 
+          class="preorder-button btn"
+          style="background-color: {{ button_color }}; color: white; border: none; padding: 12px 24px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px;"
+          data-preorder-button
+        >
+          {{ button_text }}
+        </button>
+      </form>
+    </div>
+    
+    <div class="preorder-status" data-preorder-status style="margin-top: 10px; display: none;">
+      <p class="preorder-success" style="color: green; display: none;">
+        ✓ Added to preorder! You'll receive an email confirmation shortly.
+      </p>
+      <p class="preorder-error" style="color: red; display: none;">
+        ✗ Unable to process preorder. Please try again.
+      </p>
+    </div>
+  </div>
+
+  <style>
+    .preorder-container {
+      margin: 20px 0;
+      padding: 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      background-color: #f9f9f9;
+    }
+    
+    .preorder-message {
+      margin-bottom: 15px;
+    }
+    
+    .preorder-message p {
+      margin: 0;
+      font-style: italic;
+      color: #666;
+    }
+    
+    .preorder-estimated-date {
+      margin-bottom: 15px;
+    }
+    
+    .preorder-estimated-date p {
+      margin: 0;
+      font-size: 14px;
+    }
+    
+    .estimated-date {
+      color: #007cba;
+      font-weight: bold;
+    }
+    
+    .preorder-quantity {
+      margin-bottom: 15px;
+    }
+    
+    .preorder-quantity label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    
+    .preorder-quantity-input {
+      width: 80px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    
+    .preorder-button:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      transition: all 0.2s ease;
+    }
+    
+    .preorder-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    @media (max-width: 768px) {
+      .preorder-container {
+        margin: 15px 0;
+        padding: 15px;
+      }
+    }
+  </style>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const preorderForms = document.querySelectorAll('[data-preorder-form]');
+      
+      preorderForms.forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+          e.preventDefault();
+          
+          const button = form.querySelector('[data-preorder-button]');
+          const statusDiv = form.parentElement.parentElement.querySelector('[data-preorder-status]');
+          const successMsg = statusDiv.querySelector('.preorder-success');
+          const errorMsg = statusDiv.querySelector('.preorder-error');
+          
+          // Disable button and show loading
+          button.disabled = true;
+          button.textContent = 'Processing...';
+          
+          // Hide previous messages
+          successMsg.style.display = 'none';
+          errorMsg.style.display = 'none';
+          statusDiv.style.display = 'none';
+          
+          // Get form data
+          const formData = new FormData(form);
+          const data = {
+            product_id: formData.get('product_id'),
+            variant_id: formData.get('variant_id'),
+            quantity: parseInt(formData.get('quantity')),
+            shop: Shopify.shop
+          };
+          
+          // Send preorder request to your app
+          fetch('/apps/preorder-master/api/preorder', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+          })
+          .then(response => response.json())
+          .then(result => {
+            statusDiv.style.display = 'block';
+            
+            if (result.success) {
+              successMsg.style.display = 'block';
+              // Optionally redirect to cart or checkout
+              if (result.redirect_url) {
+                setTimeout(() => {
+                  window.location.href = result.redirect_url;
+                }, 2000);
+              }
+            } else {
+              errorMsg.textContent = result.message || 'Unable to process preorder. Please try again.';
+              errorMsg.style.display = 'block';
+            }
+          })
+          .catch(error => {
+            console.error('Preorder error:', error);
+            statusDiv.style.display = 'block';
+            errorMsg.style.display = 'block';
+          })
+          .finally(() => {
+            // Re-enable button
+            button.disabled = false;
+            button.textContent = '{{ button_text }}';
+          });
+        });
+      });
+    });
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Preorder Button",
+  "target": "section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_preorder",
+      "label": "Enable Preorder",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button Text",
+      "default": "Pre-order Now"
+    },
+    {
+      "type": "color",
+      "id": "button_color",
+      "label": "Button Color",
+      "default": "#007cba"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_estimated_date",
+      "label": "Show Estimated Date",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "estimated_date_text",
+      "label": "Estimated Date Text",
+      "default": "Estimated delivery:"
+    }
+  ]
+}
+{% endschema %}

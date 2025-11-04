@@ -1,0 +1,41 @@
+{
+  "name": "shopify-preorder-app",
+  "version": "1.0.0",
+  "description": "A comprehensive Shopify app for managing preorders with advanced features",
+  "main": "web/index.js",
+  "scripts": {
+    "build": "shopify app build",
+    "dev": "shopify app dev",
+    "info": "shopify app info",
+    "scaffold": "shopify app scaffold",
+    "deploy": "shopify app deploy",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "lint:fix": "eslint . --ext .js,.jsx,.ts,.tsx --fix",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "shopify",
+    "preorder",
+    "ecommerce",
+    "inventory",
+    "app"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "@shopify/app": "3.58.2",
+    "@shopify/cli": "3.58.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "eslint": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  },
+  "workspaces": [
+    "web",
+    "extensions/*"
+  ]
+}

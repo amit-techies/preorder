@@ -1,0 +1,39 @@
+api_version = "2024-01"
+
+[[extensions]]
+type = "theme_app_extension"
+name = "Preorder Button"
+handle = "preorder-button"
+
+[extensions.settings]
+[[extensions.settings.categories]]
+name = "Preorder Settings"
+[[extensions.settings.categories.settings]]
+key = "enable_preorder"
+type = "boolean"
+default = true
+label = "Enable Preorder"
+
+[[extensions.settings.categories.settings]]
+key = "button_text"
+type = "text"
+default = "Pre-order Now"
+label = "Button Text"
+
+[[extensions.settings.categories.settings]]
+key = "button_color"
+type = "color"
+default = "#007cba"
+label = "Button Color"
+
+[[extensions.settings.categories.settings]]
+key = "show_estimated_date"
+type = "boolean"
+default = true
+label = "Show Estimated Date"
+
+[[extensions.settings.categories.settings]]
+key = "estimated_date_text"
+type = "text"
+default = "Estimated delivery:"
+label = "Estimated Date Text"

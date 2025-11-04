@@ -1,0 +1,45 @@
+api_version = "2024-01"
+
+[[extensions]]
+type = "theme_app_extension"
+name = "Back in Stock Button"
+handle = "back-in-stock-button"
+
+[extensions.settings]
+[[extensions.settings.categories]]
+name = "Back in Stock Settings"
+[[extensions.settings.categories.settings]]
+key = "enable_back_in_stock"
+type = "boolean"
+default = true
+label = "Enable Back in Stock Notifications"
+
+[[extensions.settings.categories.settings]]
+key = "button_text"
+type = "text"
+default = "Notify When Available"
+label = "Button Text"
+
+[[extensions.settings.categories.settings]]
+key = "button_color"
+type = "color"
+default = "#28a745"
+label = "Button Color"
+
+[[extensions.settings.categories.settings]]
+key = "show_waitlist_count"
+type = "boolean"
+default = true
+label = "Show Waitlist Count"
+
+[[extensions.settings.categories.settings]]
+key = "waitlist_count_text"
+type = "text"
+default = "people waiting"
+label = "Waitlist Count Text"
+
+[[extensions.settings.categories.settings]]
+key = "collect_phone_numbers"
+type = "boolean"
+default = false
+label = "Collect Phone Numbers"
